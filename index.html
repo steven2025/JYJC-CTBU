@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobilé 公司决策模拟器 - 完整版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8f9fa;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+            margin-bottom: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 1rem;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            border-bottom: 3px solid var(--secondary);
+            color: var(--secondary);
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            border-radius: 5px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        
+        .card h2 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--light);
+        }
+        
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 1rem;
+        }
+        
+        .input-group {
+            margin-bottom: 1rem;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 1rem;
+        }
+        
+        .kpi-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .kpi-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+            color: var(--primary);
+        }
+        
+        .kpi-label {
+            font-size: 0.9rem;
+            color: var(--dark);
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 1rem;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 1200px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        table th, table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        table th {
+            background-color: var(--light);
+            font-weight: 600;
+        }
+        
+        table tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: var(--primary);
+        }
+        
+        .positive { color: var(--success); }
+        .negative { color: var(--danger); }
+        .neutral { color: var(--dark); }
+        
+        .scenario-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .report-section {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .input-hint {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .formula {
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .formula-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+        
+        .formula-equation {
+            margin: 5px 0;
+            padding: 8px;
+            background-color: #e8f4fc;
+            border-radius: 3px;
+        }
+        
+        .formula-calculation {
+            margin: 5px 0;
+            padding: 8px;
+            background-color: #e8f6e8;
+            border-radius: 3px;
+        }
+        
+        .formula-result {
+            font-weight: bold;
+            color: #27ae60;
+            margin-top: 5px;
+        }
+        
+        .calculation-step {
+            margin-left: 20px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Mobilé 公司决策模拟器 - 完整版</h1>
+            <p>详细参数输入、数据可视化、决策报告与计算公式展示</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="parameters">参数设置</div>
+            <div class="tab" data-tab="results">结果分析</div>
+            <div class="tab" data-tab="report">决策报告</div>
+        </div>
+        
+        <!-- 参数设置标签页 -->
+        <div class="tab-content active" id="parameters">
+            <div class="card">
+                <h2>📊 基础参数设置</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="baseRevenue">上年度销售额 (百万美元)</label>
+                        <input type="number" id="baseRevenue" value="1200" min="500" max="5000">
+                        <div class="input-hint">案例背景：上年度销售额为12亿美元</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="taxRate">企业所得税率 (%)</label>
+                        <input type="number" id="taxRate" value="20" min="0" max="50" step="0.1">
+                        <div class="input-hint">典型范围：15%-30%</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="usGrowth">美国市场增长率 (%)</label>
+                        <input type="number" id="usGrowth" value="7" min="0" max="30" step="0.1">
+                        <div class="input-hint">案例背景：预计增长5%-10%</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="euGrowth">欧洲市场增长率 (%)</label>
+                        <input type="number" id="euGrowth" value="10" min="0" max="30" step="0.1">
+                        <div class="input-hint">案例背景：预计增长10%左右</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="asiaGrowth">亚洲市场增长率 (%)</label>
+                        <input type="number" id="asiaGrowth" value="20" min="0" max="50" step="0.1">
+                        <div class="input-hint">案例背景：预计增长20%左右</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🏭 生产决策参数</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="usProduction">美国市场产量 (百万台)</label>
+                        <input type="number" id="usProduction" value="6.5" min="1" max="15" step="0.1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="euProduction">欧洲市场产量 (百万台)</label>
+                        <input type="number" id="euProduction" value="5.0" min="1" max="12" step="0.1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="asiaProduction">亚洲市场产量 (百万台)</label>
+                        <input type="number" id="asiaProduction" value="8.0" min="1" max="20" step="0.1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="usPrice">美国市场单价 (美元)</label>
+                        <input type="number" id="usPrice" value="200" min="100" max="500" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="euPrice">欧洲市场单价 (美元)</label>
+                        <input type="number" id="euPrice" value="220" min="100" max="500" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="asiaPrice">亚洲市场单价 (美元)</label>
+                        <input type="number" id="asiaPrice" value="180" min="80" max="400" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="usCost">美国生产成本/台 (美元)</label>
+                        <input type="number" id="usCost" value="85" min="50" max="150" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="asiaCost">亚洲生产成本/台 (美元)</label>
+                        <input type="number" id="asiaCost" value="65" min="40" max="120" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="outsourcingCost">外包成本/台 (美元)</label>
+                        <input type="number" id="outsourcingCost" value="90" min="60" max="150" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="outsourcingRate">外包生产比例 (%)</label>
+                        <input type="number" id="outsourcingRate" value="15" min="0" max="50" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="logisticsCost">物流成本/台 (美元)</label>
+                        <input type="number" id="logisticsCost" value="5" min="0" max="20" step="0.5">
+                        <div class="input-hint">仅适用于跨区域运输</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🔬 研发决策参数</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="internalRD">内部研发投入 (百万美元)</label>
+                        <input type="number" id="internalRD" value="100" min="0" max="300" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="techLicensing">技术许可投入 (百万美元)</label>
+                        <input type="number" id="techLicensing" value="20" min="0" max="100" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="rdAllocation">研发分配比例 - 技术2 (%)</label>
+                        <input type="number" id="rdAllocation" value="60" min="0" max="100" step="5">
+                        <div class="input-hint">剩余比例分配给技术1</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="featureCount">产品功能数量</label>
+                        <input type="number" id="featureCount" value="7" min="1" max="10" step="1">
+                        <div class="input-hint">案例背景：每种技术最多10个功能</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="techFocus">技术发展重点</label>
+                        <select id="techFocus">
+                            <option value="balanced">平衡发展</option>
+                            <option value="tech1">专注技术1</option>
+                            <option value="tech2">专注技术2</option>
+                            <option value="features">产品功能差异化</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📢 营销决策参数</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="usMarketing">美国广告投入 (百万美元)</label>
+                        <input type="number" id="usMarketing" value="60" min="0" max="150" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="euMarketing">欧洲广告投入 (百万美元)</label>
+                        <input type="number" id="euMarketing" value="48" min="0" max="120" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="asiaMarketing">亚洲广告投入 (百万美元)</label>
+                        <input type="number" id="asiaMarketing" value="36" min="0" max="100" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="priceSensitivity">价格敏感度调整 (%)</label>
+                        <input type="number" id="priceSensitivity" value="0" min="-20" max="20" step="1">
+                        <div class="input-hint">负值表示降低敏感度，正值表示增加敏感度</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>💰 财务决策参数</h2>
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="dividendRate">股息支付率 (%)</label>
+                        <input type="number" id="dividendRate" value="25" min="0" max="50" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="stockBuyback">股票回购金额 (百万美元)</label>
+                        <input type="number" id="stockBuyback" value="50" min="0" max="200" step="5">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="transferPrice">转移定价乘数</label>
+                        <input type="number" id="transferPrice" value="1.5" min="1.0" max="2.0" step="0.1">
+                        <div class="input-hint">案例背景：1.0-2.0之间</div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="debtRatio">债务资本比率 (%)</label>
+                        <input type="number" id="debtRatio" value="30" min="0" max="70" step="1">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="interestRate">贷款利率 (%)</label>
+                        <input type="number" id="interestRate" value="5" min="1" max="15" step="0.1">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🔄 情景分析</h2>
+                <p>快速应用预设策略或保存当前设置</p>
+                <div class="scenario-buttons">
+                    <button id="scenarioConservative">保守策略</button>
+                    <button id="scenarioBalanced">平衡策略</button>
+                    <button id="scenarioAggressive">激进策略</button>
+                    <button id="scenarioSave">保存当前设置</button>
+                    <button id="scenarioReset">重置为默认</button>
+                </div>
+                <div class="input-group" style="margin-top: 15px;">
+                    <label for="savedScenarios">已保存的情景</label>
+                    <select id="savedScenarios">
+                        <option value="">-- 选择已保存的情景 --</option>
+                    </select>
+                    <button id="loadScenario" style="margin-top: 10px;">加载选中情景</button>
+                    <button id="deleteScenario" style="margin-top: 10px;">删除选中情景</button>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button id="calculateResults" style="padding: 15px 30px; font-size: 1.2rem;">计算并查看结果</button>
+            </div>
+        </div>
+        
+        <!-- 结果分析标签页 -->
+        <div class="tab-content" id="results">
+            <div class="card">
+                <h2>📊 关键业绩指标 (KPI)</h2>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-label">总收入</div>
+                        <div class="kpi-value" id="kpiRevenue">$0M</div>
+                        <div class="kpi-label" id="kpiRevenueGrowth">同比增长: 0%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">净利润</div>
+                        <div class="kpi-value" id="kpiProfit">$0M</div>
+                        <div class="kpi-label" id="kpiProfitMargin">利润率: 0%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">股东总回报</div>
+                        <div class="kpi-value" id="kpiTSR">0%</div>
+                        <div class="kpi-label" id="kpiTSRCompare">行业平均: 10.5%</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">市场份额</div>
+                        <div class="kpi-value" id="kpiMarketShare">0%</div>
+                        <div class="kpi-label" id="kpiMarketRank">全球排名: #-</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">研发ROI</div>
+                        <div class="kpi-value" id="kpiRoi">0%</div>
+                        <div class="kpi-label">研发投入回报率</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">产能利用率</div>
+                        <div class="kpi-value" id="kpiCapacity">0%</div>
+                        <div class="kpi-label">工厂产能利用</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results-grid">
+                <div class="card">
+                    <h2>📈 收入与成本分析</h2>
+                    <div class="chart-container">
+                        <canvas id="revenueCostChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>🌍 区域市场表现</h2>
+                    <div class="chart-container">
+                        <canvas id="marketShareChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>💰 利润构成分析</h2>
+                    <div class="chart-container">
+                        <canvas id="profitChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h2>📊 决策影响分析</h2>
+                    <div class="chart-container">
+                        <canvas id="impactChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>📋 详细财务数据</h2>
+                <table id="financialTable">
+                    <thead>
+                        <tr>
+                            <th>项目</th>
+                            <th>金额 (百万美元)</th>
+                            <th>占比 (%)</th>
+                            <th>变化趋势</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- 将通过JavaScript填充 -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="card">
+                <h2>🔍 决策建议与风险提示</h2>
+                <div id="recommendations">
+                    <p>请先计算决策结果以查看建议...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 决策报告标签页 -->
+        <div class="tab-content" id="report">
+            <div class="card">
+                <h2>📄 决策分析报告</h2>
+                <p>基于当前决策参数和计算结果生成的详细报告</p>
+                
+                <div class="report-section">
+                    <h3>执行摘要</h3>
+                    <div id="executiveSummary">
+                        <p>此报告基于您输入的决策参数和计算结果生成。报告总结了关键决策、预期财务表现和战略建议。</p>
+                    </div>
+                </div>
+                
+                <div class="report-section">
+                    <h3>决策参数汇总</h3>
+                    <div id="parameterSummary">
+                        <!-- 将通过JavaScript填充 -->
+                    </div>
+                </div>
+                
+                <div class="report-section">
+                    <h3>财务预测</h3>
+                    <div id="financialForecast">
+                        <!-- 将通过JavaScript填充 -->
+                    </div>
+                </div>
+                
+                <div class="report-section">
+                    <h3>战略建议</h3>
+                    <div id="strategicRecommendations">
+                        <!-- 将通过JavaScript填充 -->
+                    </div>
+                </div>
+                
+                <div class="report-section">
+                    <h3>风险评估</h3>
+                    <div id="riskAssessment">
+                        <!-- 将通过JavaScript填充 -->
+                    </div>
+                </div>
+                
+                <div class="report-section">
+                    <h3>详细计算过程</h3>
+                    <div id="calculationProcess">
+                        <!-- 将通过JavaScript填充 -->
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button id="generatePdfReport">生成PDF报告</button>
+                    <button id="generateExcelReport">导出Excel数据</button>
+                    <button id="saveReport">保存报告</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let revenueCostChart, marketShareChart, profitChart, impactChart;
+        let currentScenario = {};
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 标签页切换
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // 移除所有active类
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // 添加active类到当前标签
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.tab).classList.add('active');
+                });
+            });
+            
+            // 情景按钮事件
+            document.getElementById('scenarioConservative').addEventListener('click', () => loadScenario('conservative'));
+            document.getElementById('scenarioBalanced').addEventListener('click', () => loadScenario('balanced'));
+            document.getElementById('scenarioAggressive').addEventListener('click', () => loadScenario('aggressive'));
+            document.getElementById('scenarioSave').addEventListener('click', saveScenario);
+            document.getElementById('scenarioReset').addEventListener('click', resetScenario);
+            document.getElementById('calculateResults').addEventListener('click', calculateResults);
+            document.getElementById('loadScenario').addEventListener('click', loadSavedScenario);
+            document.getElementById('deleteScenario').addEventListener('click', deleteSavedScenario);
+            document.getElementById('generatePdfReport').addEventListener('click', generatePdfReport);
+            document.getElementById('generateExcelReport').addEventListener('click', generateExcelReport);
+            document.getElementById('saveReport').addEventListener('click', saveReport);
+            
+            // 加载已保存的情景
+            loadSavedScenariosList();
+            
+            // 初始计算
+            calculateResults();
+        });
+        
+        // 计算决策结果
+        function calculateResults() {
+            // 收集所有输入参数
+            const params = collectParameters();
+            
+            // 执行计算
+            const results = performCalculations(params);
+            
+            // 更新显示
+            updateDisplay(results, params);
+            
+            // 更新报告
+            updateReport(results, params);
+        }
+        
+        // 收集参数
+        function collectParameters() {
+            return {
+                // 基础参数
+                baseRevenue: parseFloat(document.getElementById('baseRevenue').value),
+                taxRate: parseFloat(document.getElementById('taxRate').value) / 100,
+                usGrowth: parseFloat(document.getElementById('usGrowth').value) / 100,
+                euGrowth: parseFloat(document.getElementById('euGrowth').value) / 100,
+                asiaGrowth: parseFloat(document.getElementById('asiaGrowth').value) / 100,
+                
+                // 生产参数
+                usProduction: parseFloat(document.getElementById('usProduction').value),
+                euProduction: parseFloat(document.getElementById('euProduction').value),
+                asiaProduction: parseFloat(document.getElementById('asiaProduction').value),
+                usPrice: parseFloat(document.getElementById('usPrice').value),
+                euPrice: parseFloat(document.getElementById('euPrice').value),
+                asiaPrice: parseFloat(document.getElementById('asiaPrice').value),
+                usCost: parseFloat(document.getElementById('usCost').value),
+                asiaCost: parseFloat(document.getElementById('asiaCost').value),
+                outsourcingCost: parseFloat(document.getElementById('outsourcingCost').value),
+                outsourcingRate: parseFloat(document.getElementById('outsourcingRate').value) / 100,
+                logisticsCost: parseFloat(document.getElementById('logisticsCost').value),
+                
+                // 研发参数
+                internalRD: parseFloat(document.getElementById('internalRD').value),
+                techLicensing: parseFloat(document.getElementById('techLicensing').value),
+                rdAllocation: parseFloat(document.getElementById('rdAllocation').value) / 100,
+                featureCount: parseInt(document.getElementById('featureCount').value),
+                techFocus: document.getElementById('techFocus').value,
+                
+                // 营销参数
+                usMarketing: parseFloat(document.getElementById('usMarketing').value),
+                euMarketing: parseFloat(document.getElementById('euMarketing').value),
+                asiaMarketing: parseFloat(document.getElementById('asiaMarketing').value),
+                priceSensitivity: parseFloat(document.getElementById('priceSensitivity').value) / 100,
+                
+                // 财务参数
+                dividendRate: parseFloat(document.getElementById('dividendRate').value) / 100,
+                stockBuyback: parseFloat(document.getElementById('stockBuyback').value),
+                transferPrice: parseFloat(document.getElementById('transferPrice').value),
+                debtRatio: parseFloat(document.getElementById('debtRatio').value) / 100,
+                interestRate: parseFloat(document.getElementById('interestRate').value) / 100
+            };
+        }
+        
+        // 执行计算
+        function performCalculations(params) {
+            const results = {};
+            
+            // 收入计算
+            results.usRevenue = params.usProduction * params.usPrice;
+            results.euRevenue = params.euProduction * params.euPrice;
+            results.asiaRevenue = params.asiaProduction * params.asiaPrice;
+            results.totalRevenue = results.usRevenue + results.euRevenue + results.asiaRevenue;
+            results.revenueGrowth = (results.totalRevenue / params.baseRevenue - 1) * 100;
+            
+            // 生产成本计算
+            const totalProduction = params.usProduction + params.euProduction + params.asiaProduction;
+            const outsourcingUnits = totalProduction * params.outsourcingRate;
+            const internalUnits = totalProduction - outsourcingUnits;
+            
+            // 假设内部生产按工厂分配
+            const usFactoryUnits = params.usProduction + params.euProduction * 0.3; // 30%欧洲需求由美国工厂生产
+            const asiaFactoryUnits = params.asiaProduction + params.euProduction * 0.7; // 70%欧洲需求由亚洲工厂生产
+            
+            // 学习曲线效应 (生产越多，单位成本越低)
+            const usLearningEffect = Math.pow(0.85, Math.log10(usFactoryUnits + 1));
+            const asiaLearningEffect = Math.pow(0.82, Math.log10(asiaFactoryUnits + 1));
+            
+            results.usProductionCost = usFactoryUnits * params.usCost * usLearningEffect;
+            results.asiaProductionCost = asiaFactoryUnits * params.asiaCost * asiaLearningEffect;
+            results.outsourcingCost = outsourcingUnits * params.outsourcingCost;
+            results.fixedCosts = 15 + 10 + 5; // 美国、亚洲、外包固定成本 (百万美元)
+            results.productionCost = results.usProductionCost + results.asiaProductionCost + results.outsourcingCost + results.fixedCosts;
+            
+            // 研发成本
+            results.rdCost = params.internalRD + params.techLicensing;
+            
+            // 营销成本
+            results.marketingCost = params.usMarketing + params.euMarketing + params.asiaMarketing;
+            
+            // 物流成本 (仅欧洲从亚洲进口部分)
+            results.logisticsCost = params.euProduction * 0.7 * params.logisticsCost;
+            
+            // 总成本
+            results.totalCost = results.productionCost + results.rdCost + results.marketingCost + results.logisticsCost;
+            
+            // 利润计算
+            results.operatingProfit = results.totalRevenue - results.totalCost;
+            results.taxes = Math.max(0, results.operatingProfit * params.taxRate);
+            results.netProfit = results.operatingProfit - results.taxes;
+            results.profitMargin = (results.netProfit / results.totalRevenue) * 100;
+            
+            // 股东回报
+            results.dividendPayout = results.netProfit * params.dividendRate;
+            results.tsr = ((results.dividendPayout + params.stockBuyback) / 1000) * 100; // 简化TSR计算
+            
+            // 市场份额估算
+            const totalMarketSize = 6500; // 百万美元
+            results.marketShare = (results.totalRevenue / totalMarketSize) * 100;
+            
+            // 研发ROI (简化计算)
+            results.rdRoi = (results.netProfit * 0.2) / results.rdCost * 100; // 假设20%的利润来自研发
+            
+            // 产能利用率
+            results.capacityUtilization = (totalProduction / 25) * 100; // 假设总产能为2500万台
+            
+            return results;
+        }
+        
+        // 更新显示
+        function updateDisplay(results, params) {
+            // 更新KPI
+            document.getElementById('kpiRevenue').textContent = `$${Math.round(results.totalRevenue)}M`;
+            document.getElementById('kpiRevenueGrowth').textContent = `同比增长: ${results.revenueGrowth.toFixed(1)}%`;
+            document.getElementById('kpiProfit').textContent = `$${Math.round(results.netProfit)}M`;
+            document.getElementById('kpiProfitMargin').textContent = `利润率: ${results.profitMargin.toFixed(1)}%`;
+            document.getElementById('kpiTSR').textContent = `${results.tsr.toFixed(1)}%`;
+            document.getElementById('kpiTSRCompare').innerHTML = results.tsr > 10.5 ? 
+                `行业平均: 10.5% <span class="positive">(优于平均)</span>` : 
+                `行业平均: 10.5% <span class="negative">(低于平均)</span>`;
+            document.getElementById('kpiMarketShare').textContent = `${results.marketShare.toFixed(1)}%`;
+            document.getElementById('kpiMarketRank').textContent = results.marketShare > 20 ? "全球排名: #2" : 
+                results.marketShare > 15 ? "全球排名: #3" : "全球排名: #4";
+            document.getElementById('kpiRoi').textContent = `${results.rdRoi.toFixed(1)}%`;
+            document.getElementById('kpiCapacity').textContent = `${results.capacityUtilization.toFixed(1)}%`;
+            
+            // 更新图表
+            updateCharts(results, params);
+            
+            // 更新财务表格
+            updateFinancialTable(results, params);
+            
+            // 更新建议
+            updateRecommendations(results, params);
+        }
+        
+        // 更新图表
+        function updateCharts(results, params) {
+            const revenueCostCtx = document.getElementById('revenueCostChart').getContext('2d');
+            const marketShareCtx = document.getElementById('marketShareChart').getContext('2d');
+            const profitCtx = document.getElementById('profitChart').getContext('2d');
+            const impactCtx = document.getElementById('impactChart').getContext('2d');
+            
+            // 销毁旧图表实例
+            if (revenueCostChart) revenueCostChart.destroy();
+            if (marketShareChart) marketShareChart.destroy();
+            if (profitChart) profitChart.destroy();
+            if (impactChart) impactChart.destroy();
+            
+            // 收入成本图表
+            revenueCostChart = new Chart(revenueCostCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['美国', '欧洲', '亚洲', '总营收'],
+                    datasets: [{
+                        label: '收入 (百万美元)',
+                        data: [results.usRevenue, results.euRevenue, results.asiaRevenue, results.totalRevenue],
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: '成本 (百万美元)',
+                        data: [
+                            results.usProductionCost, 
+                            results.logisticsCost, 
+                            results.asiaProductionCost, 
+                            results.totalCost
+                        ],
+                        backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // 市场份额图表
+            marketShareChart = new Chart(marketShareCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['美国', '欧洲', '亚洲'],
+                    datasets: [{
+                        data: [results.usRevenue, results.euRevenue, results.asiaRevenue],
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.7)',
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(255, 205, 86, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(255, 205, 86, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // 利润构成图表
+            profitChart = new Chart(profitCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['营业利润', '税费', '净利润'],
+                    datasets: [{
+                        data: [
+                            results.operatingProfit, 
+                            results.taxes, 
+                            results.netProfit
+                        ],
+                        backgroundColor: [
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(255, 159, 64, 0.7)',
+                            'rgba(153, 102, 255, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // 决策影响图表
+            impactChart = new Chart(impactCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['收入增长', '利润率', '市场份额', '研发ROI', '股东回报', '产能利用'],
+                    datasets: [{
+                        label: '当前表现',
+                        data: [
+                            Math.min(results.revenueGrowth, 30), // 上限30%
+                            Math.min(results.profitMargin, 20),  // 上限20%
+                            Math.min(results.marketShare, 30),   // 上限30%
+                            Math.min(results.rdRoi, 50),         // 上限50%
+                            Math.min(results.tsr, 25),           // 上限25%
+                            Math.min(results.capacityUtilization, 100) // 上限100%
+                        ],
+                        backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        pointBackgroundColor: 'rgba(54, 162, 235, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(54, 162, 235, 1)'
+                    }, {
+                        label: '行业平均',
+                        data: [12, 10, 15, 25, 10.5, 85],
+                        backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        pointBackgroundColor: 'rgba(255, 99, 132, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(255, 99, 132, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: {
+                                display: true
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 30
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新财务表格
+        function updateFinancialTable(results, params) {
+            const tableBody = document.querySelector('#financialTable tbody');
+            tableBody.innerHTML = '';
+            
+            const rows = [
+                { label: '美国市场收入', value: results.usRevenue, percent: (results.usRevenue / results.totalRevenue) * 100 },
+                { label: '欧洲市场收入', value: results.euRevenue, percent: (results.euRevenue / results.totalRevenue) * 100 },
+                { label: '亚洲市场收入', value: results.asiaRevenue, percent: (results.asiaRevenue / results.totalRevenue) * 100 },
+                { label: '总收入', value: results.totalRevenue, percent: 100, isTotal: true },
+                { label: '美国生产成本', value: results.usProductionCost, percent: (results.usProductionCost / results.totalCost) * 100 },
+                { label: '亚洲生产成本', value: results.asiaProductionCost, percent: (results.asiaProductionCost / results.totalCost) * 100 },
+                { label: '外包生产成本', value: results.outsourcingCost, percent: (results.outsourcingCost / results.totalCost) * 100 },
+                { label: '研发成本', value: results.rdCost, percent: (results.rdCost / results.totalCost) * 100 },
+                { label: '营销成本', value: results.marketingCost, percent: (results.marketingCost / results.totalCost) * 100 },
+                { label: '物流成本', value: results.logisticsCost, percent: (results.logisticsCost / results.totalCost) * 100 },
+                { label: '总成本', value: results.totalCost, percent: 100, isTotal: true },
+                { label: '营业利润', value: results.operatingProfit, percent: (results.operatingProfit / results.totalRevenue) * 100 },
+                { label: '税费', value: results.taxes, percent: (results.taxes / results.operatingProfit) * 100 },
+                { label: '净利润', value: results.netProfit, percent: results.profitMargin, isTotal: true }
+            ];
+            
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                if (row.isTotal) {
+                    tr.style.fontWeight = 'bold';
+                    tr.style.backgroundColor = '#f8f9fa';
+                }
+                
+                const trend = row.value >= 0 ? 'positive' : 'negative';
+                const trendIcon = row.value >= 0 ? '↗' : '↘';
+                
+                tr.innerHTML = `
+                    <td>${row.label}</td>
+                    <td>$${Math.round(row.value)}M</td>
+                    <td>${row.percent.toFixed(1)}%</td>
+                    <td class="${trend}">${trendIcon} ${row.value >= 0 ? '增长' : '下降'}</td>
+                `;
+                
+                tableBody.appendChild(tr);
+            });
+        }
+        
+        // 更新建议
+        function updateRecommendations(results, params) {
+            const recommendationsEl = document.getElementById('recommendations');
+            let html = '';
+            
+            // 收入增长建议
+            if (results.revenueGrowth < 10) {
+                html += `<p>⚠️ <strong>收入增长不足</strong>: 当前收入增长率为${results.revenueGrowth.toFixed(1)}%，低于行业平均水平。考虑增加营销投入或优化产品定价策略。</p>`;
+            } else {
+                html += `<p>✅ <strong>收入增长良好</strong>: 当前收入增长率为${results.revenueGrowth.toFixed(1)}%，表现优于行业平均。继续保持当前市场策略。</p>`;
+            }
+            
+            // 利润率建议
+            if (results.profitMargin < 10) {
+                html += `<p>⚠️ <strong>利润率偏低</strong>: 当前利润率为${results.profitMargin.toFixed(1)}%，存在优化空间。考虑降低生产成本或提高运营效率。</p>`;
+            } else {
+                html += `<p>✅ <strong>利润率健康</strong>: 当前利润率为${results.profitMargin.toFixed(1)}%，处于行业良好水平。继续保持成本控制。</p>`;
+            }
+            
+            // 研发建议
+            if (results.rdRoi < 20) {
+                html += `<p>⚠️ <strong>研发ROI偏低</strong>: 当前研发投入回报率为${results.rdRoi.toFixed(1)}%。考虑优化研发项目组合，聚焦高回报技术领域。</p>`;
+            } else {
+                html += `<p>✅ <strong>研发ROI良好</strong>: 当前研发投入回报率为${results.rdRoi.toFixed(1)}%，投资效率较高。继续保持技术投入。</p>`;
+            }
+            
+            // 产能建议
+            if (results.capacityUtilization < 80) {
+                html += `<p>⚠️ <strong>产能利用率不足</strong>: 当前产能利用率为${results.capacityUtilization.toFixed(1)}%。考虑增加产量或优化生产计划。</p>`;
+            } else if (results.capacityUtilization > 95) {
+                html += `<p>⚠️ <strong>产能接近极限</strong>: 当前产能利用率为${results.capacityUtilization.toFixed(1)}%。考虑扩大生产能力以避免供应短缺。</p>`;
+            } else {
+                html += `<p>✅ <strong>产能利用合理</strong>: 当前产能利用率为${results.capacityUtilization.toFixed(1)}%，处于理想水平。</p>`;
+            }
+            
+            // 股东回报建议
+            if (results.tsr < 10) {
+                html += `<p>⚠️ <strong>股东回报偏低</strong>: 当前TSR为${results.tsr.toFixed(1)}%，低于行业平均。考虑增加股息或股票回购。</p>`;
+            } else {
+                html += `<p>✅ <strong>股东回报良好</strong>: 当前TSR为${results.tsr.toFixed(1)}%，表现优于行业平均。股东满意度较高。</p>`;
+            }
+            
+            recommendationsEl.innerHTML = html;
+        }
+        
+        // 更新报告
+        function updateReport(results, params) {
+            // 执行摘要
+            document.getElementById('executiveSummary').innerHTML = `
+                <p>基于当前决策参数，Mobilé公司预计实现年收入<strong>$${Math.round(results.totalRevenue)}百万</strong>，
+                净利润<strong>$${Math.round(results.netProfit)}百万</strong>，净利润率为<strong>${results.profitMargin.toFixed(1)}%</strong>。
+                股东总回报预计为<strong>${results.tsr.toFixed(1)}%</strong>，${results.tsr > 10.5 ? '高于' : '低于'}行业平均水平。</p>
+                <p>公司全球市场份额预计为<strong>${results.marketShare.toFixed(1)}%</strong>，在全球移动通讯制造商中排名
+                ${results.marketShare > 20 ? '第二' : results.marketShare > 15 ? '第三' : '第四'}。</p>
+            `;
+            
+            // 参数汇总
+            let paramHtml = '<table><tr><th>参数类别</th><th>参数名称</th><th>设置值</th></tr>';
+            
+            // 基础参数
+            paramHtml += '<tr><td rowspan="5">基础参数</td><td>上年度销售额</td><td>$' + params.baseRevenue + 'M</td></tr>';
+            paramHtml += '<tr><td>企业所得税率</td><td>' + (params.taxRate * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>美国市场增长率</td><td>' + (params.usGrowth * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>欧洲市场增长率</td><td>' + (params.euGrowth * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>亚洲市场增长率</td><td>' + (params.asiaGrowth * 100) + '%</td></tr>';
+            
+            // 生产参数
+            paramHtml += '<tr><td rowspan="9">生产参数</td><td>美国市场产量</td><td>' + params.usProduction + 'M台</td></tr>';
+            paramHtml += '<tr><td>欧洲市场产量</td><td>' + params.euProduction + 'M台</td></tr>';
+            paramHtml += '<tr><td>亚洲市场产量</td><td>' + params.asiaProduction + 'M台</td></tr>';
+            paramHtml += '<tr><td>美国市场单价</td><td>$' + params.usPrice + '</td></tr>';
+            paramHtml += '<tr><td>欧洲市场单价</td><td>$' + params.euPrice + '</td></tr>';
+            paramHtml += '<tr><td>亚洲市场单价</td><td>$' + params.asiaPrice + '</td></tr>';
+            paramHtml += '<tr><td>外包生产比例</td><td>' + (params.outsourcingRate * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>物流成本/台</td><td>$' + params.logisticsCost + '</td></tr>';
+            
+            // 研发参数
+            paramHtml += '<tr><td rowspan="5">研发参数</td><td>内部研发投入</td><td>$' + params.internalRD + 'M</td></tr>';
+            paramHtml += '<tr><td>技术许可投入</td><td>$' + params.techLicensing + 'M</td></tr>';
+            paramHtml += '<tr><td>技术2研发分配</td><td>' + (params.rdAllocation * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>产品功能数量</td><td>' + params.featureCount + '个</td></tr>';
+            paramHtml += '<tr><td>技术发展重点</td><td>' + 
+                (params.techFocus === 'balanced' ? '平衡发展' : 
+                 params.techFocus === 'tech1' ? '专注技术1' : 
+                 params.techFocus === 'tech2' ? '专注技术2' : '产品功能差异化') + '</td></tr>';
+            
+            // 营销参数
+            paramHtml += '<tr><td rowspan="4">营销参数</td><td>美国广告投入</td><td>$' + params.usMarketing + 'M</td></tr>';
+            paramHtml += '<tr><td>欧洲广告投入</td><td>$' + params.euMarketing + 'M</td></tr>';
+            paramHtml += '<tr><td>亚洲广告投入</td><td>$' + params.asiaMarketing + 'M</td></tr>';
+            paramHtml += '<tr><td>价格敏感度调整</td><td>' + (params.priceSensitivity * 100) + '%</td></tr>';
+            
+            // 财务参数
+            paramHtml += '<tr><td rowspan="5">财务参数</td><td>股息支付率</td><td>' + (params.dividendRate * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>股票回购金额</td><td>$' + params.stockBuyback + 'M</td></tr>';
+            paramHtml += '<tr><td>转移定价乘数</td><td>' + params.transferPrice + 'x</td></tr>';
+            paramHtml += '<tr><td>债务资本比率</td><td>' + (params.debtRatio * 100) + '%</td></tr>';
+            paramHtml += '<tr><td>贷款利率</td><td>' + (params.interestRate * 100) + '%</td></tr>';
+            
+            paramHtml += '</table>';
+            document.getElementById('parameterSummary').innerHTML = paramHtml;
+            
+            // 财务预测
+            document.getElementById('financialForecast').innerHTML = `
+                <table>
+                    <tr><th>财务指标</th><th>预测值</th><th>行业平均</th><th>表现评价</th></tr>
+                    <tr><td>总收入</td><td>$${Math.round(results.totalRevenue)}M</td><td>$1,100M</td><td class="${results.totalRevenue > 1100 ? 'positive' : 'negative'}">${results.totalRevenue > 1100 ? '优于平均' : '低于平均'}</td></tr>
+                    <tr><td>净利润</td><td>$${Math.round(results.netProfit)}M</td><td>$110M</td><td class="${results.netProfit > 110 ? 'positive' : 'negative'}">${results.netProfit > 110 ? '优于平均' : '低于平均'}</td></tr>
+                    <tr><td>净利润率</td><td>${results.profitMargin.toFixed(1)}%</td><td>10.0%</td><td class="${results.profitMargin > 10 ? 'positive' : 'negative'}">${results.profitMargin > 10 ? '优于平均' : '低于平均'}</td></tr>
+                    <tr><td>股东总回报</td><td>${results.tsr.toFixed(1)}%</td><td>10.5%</td><td class="${results.tsr > 10.5 ? 'positive' : 'negative'}">${results.tsr > 10.5 ? '优于平均' : '低于平均'}</td></tr>
+                    <tr><td>市场份额</td><td>${results.marketShare.toFixed(1)}%</td><td>15.0%</td><td class="${results.marketShare > 15 ? 'positive' : 'negative'}">${results.marketShare > 15 ? '优于平均' : '低于平均'}</td></tr>
+                    <tr><td>研发ROI</td><td>${results.rdRoi.toFixed(1)}%</td><td>25.0%</td><td class="${results.rdRoi > 25 ? 'positive' : 'negative'}">${results.rdRoi > 25 ? '优于平均' : '低于平均'}</td></tr>
+                </table>
+            `;
+            
+            // 战略建议
+            let strategicHtml = '<ul>';
+            
+            if (results.revenueGrowth < 10) {
+                strategicHtml += '<li><strong>市场扩张</strong>: 考虑增加在亚洲市场的投入，利用其高增长潜力提升整体收入。</li>';
+            }
+            
+            if (results.profitMargin < 10) {
+                strategicHtml += '<li><strong>成本优化</strong>: 评估外包生产成本效益，考虑增加亚洲工厂产能以降低单位成本。</li>';
+            }
+            
+            if (results.rdRoi < 20) {
+                strategicHtml += '<li><strong>研发聚焦</strong>: 重新评估研发项目组合，优先投资于技术2和相关高回报功能开发。</li>';
+            }
+            
+            if (results.marketShare < 15) {
+                strategicHtml += '<li><strong>市场份额提升</strong>: 在欧洲市场增加营销投入，利用其对产品特征的高敏感度提升销量。</li>';
+            }
+            
+            if (results.capacityUtilization < 80) {
+                strategicHtml += '<li><strong>产能优化</strong>: 考虑调整生产计划，提高产能利用率或探索新的市场机会。</li>';
+            }
+            
+            strategicHtml += '<li><strong>技术发展</strong>: 继续投资于技术2研发，为5G网络升级做好准备。</li>';
+            strategicHtml += '<li><strong>全球布局</strong>: 利用亚洲低成本优势，扩大在该地区的生产和研发活动。</li>';
+            strategicHtml += '</ul>';
+            
+            document.getElementById('strategicRecommendations').innerHTML = strategicHtml;
+            
+            // 风险评估
+            let riskHtml = '<ul>';
+            
+            if (params.euProduction > 0 && params.logisticsCost > 5) {
+                riskHtml += '<li><strong>物流成本风险</strong>: 欧洲市场的物流成本较高，可能影响利润率。考虑优化供应链或调整定价策略。</li>';
+            }
+            
+            if (params.outsourcingRate > 0.2) {
+                riskHtml += '<li><strong>外包依赖风险</strong>: 较高的外包比例可能影响生产灵活性和质量控制。建议平衡内外生产比例。</li>';
+            }
+            
+            if (params.rdAllocation < 0.5) {
+                riskHtml += '<li><strong>技术落后风险</strong>: 对技术2的研发投入不足，可能在新技术竞争中处于不利地位。</li>';
+            }
+            
+            if (params.debtRatio > 0.4) {
+                riskHtml += '<li><strong>财务杠杆风险</strong>: 较高的债务比例增加了财务风险，特别是在利率上升环境中。</li>';
+            }
+            
+            if (results.capacityUtilization > 95) {
+                riskHtml += '<li><strong>产能不足风险</strong>: 高产能利用率可能导致供应短缺，影响销售和客户满意度。</li>';
+            }
+            
+            riskHtml += '<li><strong>市场竞争风险</strong>: 行业技术变革快速，需持续投资研发以保持竞争力。</li>';
+            riskHtml += '<li><strong>汇率风险</strong>: 跨国运营面临汇率波动影响，建议使用对冲工具管理风险。</li>';
+            riskHtml += '</ul>';
+            
+            document.getElementById('riskAssessment').innerHTML = riskHtml;
+            
+            // 详细计算过程
+            document.getElementById('calculationProcess').innerHTML = generateCalculationFormulas(results, params);
+        }
+        
+        // 生成计算公式的函数
+        function generateCalculationFormulas(results, params) {
+            let html = '';
+            
+            // 1. 收入计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">1. 总收入计算</div>
+                <div class="formula-equation">
+                    总收入 = 美国收入 + 欧洲收入 + 亚洲收入<br>
+                    美国收入 = 美国产量 × 美国单价<br>
+                    欧洲收入 = 欧洲产量 × 欧洲单价<br>
+                    亚洲收入 = 亚洲产量 × 亚洲单价
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">美国收入 = ${params.usProduction}百万台 × $${params.usPrice}/台 = $${(params.usProduction * params.usPrice).toFixed(1)}百万</div>
+                    <div class="calculation-step">欧洲收入 = ${params.euProduction}百万台 × $${params.euPrice}/台 = $${(params.euProduction * params.euPrice).toFixed(1)}百万</div>
+                    <div class="calculation-step">亚洲收入 = ${params.asiaProduction}百万台 × $${params.asiaPrice}/台 = $${(params.asiaProduction * params.asiaPrice).toFixed(1)}百万</div>
+                    <div class="calculation-step">总收入 = $${(params.usProduction * params.usPrice).toFixed(1)} + $${(params.euProduction * params.euPrice).toFixed(1)} + $${(params.asiaProduction * params.asiaPrice).toFixed(1)} = $${results.totalRevenue.toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">总收入: $${results.totalRevenue.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 2. 生产成本计算公式
+            const totalProduction = params.usProduction + params.euProduction + params.asiaProduction;
+            const outsourcingUnits = totalProduction * params.outsourcingRate;
+            const internalUnits = totalProduction - outsourcingUnits;
+            
+            // 假设内部生产按工厂分配
+            const usFactoryUnits = params.usProduction + params.euProduction * 0.3;
+            const asiaFactoryUnits = params.asiaProduction + params.euProduction * 0.7;
+            
+            // 学习曲线效应
+            const usLearningEffect = Math.pow(0.85, Math.log10(usFactoryUnits + 1));
+            const asiaLearningEffect = Math.pow(0.82, Math.log10(asiaFactoryUnits + 1));
+            
+            html += `
+            <div class="formula">
+                <div class="formula-title">2. 生产成本计算</div>
+                <div class="formula-equation">
+                    总生产成本 = 美国生产成本 + 亚洲生产成本 + 外包生产成本 + 固定成本<br>
+                    美国生产成本 = 美国工厂产量 × 美国单位成本 × 学习曲线效应(0.85^log10(产量+1))<br>
+                    亚洲生产成本 = 亚洲工厂产量 × 亚洲单位成本 × 学习曲线效应(0.82^log10(产量+1))<br>
+                    外包生产成本 = 外包产量 × 外包单位成本
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">总产量 = ${params.usProduction} + ${params.euProduction} + ${params.asiaProduction} = ${totalProduction.toFixed(1)}百万台</div>
+                    <div class="calculation-step">外包产量 = ${totalProduction.toFixed(1)} × ${(params.outsourcingRate * 100).toFixed(1)}% = ${outsourcingUnits.toFixed(1)}百万台</div>
+                    <div class="calculation-step">美国工厂产量 = ${params.usProduction} + ${params.euProduction} × 30% = ${usFactoryUnits.toFixed(1)}百万台</div>
+                    <div class="calculation-step">亚洲工厂产量 = ${params.asiaProduction} + ${params.euProduction} × 70% = ${asiaFactoryUnits.toFixed(1)}百万台</div>
+                    <div class="calculation-step">美国学习曲线效应 = 0.85^log10(${usFactoryUnits.toFixed(1)}+1) = ${usLearningEffect.toFixed(3)}</div>
+                    <div class="calculation-step">亚洲学习曲线效应 = 0.82^log10(${asiaFactoryUnits.toFixed(1)}+1) = ${asiaLearningEffect.toFixed(3)}</div>
+                    <div class="calculation-step">美国生产成本 = ${usFactoryUnits.toFixed(1)} × $${params.usCost} × ${usLearningEffect.toFixed(3)} = $${(usFactoryUnits * params.usCost * usLearningEffect).toFixed(1)}百万</div>
+                    <div class="calculation-step">亚洲生产成本 = ${asiaFactoryUnits.toFixed(1)} × $${params.asiaCost} × ${asiaLearningEffect.toFixed(3)} = $${(asiaFactoryUnits * params.asiaCost * asiaLearningEffect).toFixed(1)}百万</div>
+                    <div class="calculation-step">外包生产成本 = ${outsourcingUnits.toFixed(1)} × $${params.outsourcingCost} = $${(outsourcingUnits * params.outsourcingCost).toFixed(1)}百万</div>
+                    <div class="calculation-step">固定成本 = $15百万(美国) + $10百万(亚洲) + $5百万(外包) = $30百万</div>
+                    <div class="calculation-step">总生产成本 = $${(usFactoryUnits * params.usCost * usLearningEffect).toFixed(1)} + $${(asiaFactoryUnits * params.asiaCost * asiaLearningEffect).toFixed(1)} + $${(outsourcingUnits * params.outsourcingCost).toFixed(1)} + $30 = $${results.productionCost.toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">总生产成本: $${results.productionCost.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 3. 研发成本计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">3. 研发成本计算</div>
+                <div class="formula-equation">
+                    总研发成本 = 内部研发投入 + 技术许可投入
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">总研发成本 = $${params.internalRD}百万 + $${params.techLicensing}百万 = $${results.rdCost.toFixed(1)}百万</div>
+                    <div class="calculation-step">技术1分配 = $${results.rdCost.toFixed(1)} × ${((1 - params.rdAllocation) * 100).toFixed(1)}% = $${(results.rdCost * (1 - params.rdAllocation)).toFixed(1)}百万</div>
+                    <div class="calculation-step">技术2分配 = $${results.rdCost.toFixed(1)} × ${(params.rdAllocation * 100).toFixed(1)}% = $${(results.rdCost * params.rdAllocation).toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">总研发成本: $${results.rdCost.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 4. 营销成本计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">4. 营销成本计算</div>
+                <div class="formula-equation">
+                    总营销成本 = 美国营销投入 + 欧洲营销投入 + 亚洲营销投入
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">总营销成本 = $${params.usMarketing}百万 + $${params.euMarketing}百万 + $${params.asiaMarketing}百万 = $${results.marketingCost.toFixed(1)}百万</div>
+                    <div class="calculation-step">营销占收入比 = ($${results.marketingCost.toFixed(1)} / $${results.totalRevenue.toFixed(1)}) × 100% = ${(results.marketingCost / results.totalRevenue * 100).toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">总营销成本: $${results.marketingCost.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 5. 物流成本计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">5. 物流成本计算</div>
+                <div class="formula-equation">
+                    物流成本 = 欧洲从亚洲进口量 × 单位物流成本<br>
+                    欧洲从亚洲进口量 = 欧洲产量 × 70% (假设70%欧洲需求由亚洲工厂供应)
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">欧洲从亚洲进口量 = ${params.euProduction}百万台 × 70% = ${(params.euProduction * 0.7).toFixed(1)}百万台</div>
+                    <div class="calculation-step">物流成本 = ${(params.euProduction * 0.7).toFixed(1)}百万台 × $${params.logisticsCost}/台 = $${results.logisticsCost.toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">物流成本: $${results.logisticsCost.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 6. 总成本计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">6. 总成本计算</div>
+                <div class="formula-equation">
+                    总成本 = 生产成本 + 研发成本 + 营销成本 + 物流成本
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">总成本 = $${results.productionCost.toFixed(1)} + $${results.rdCost.toFixed(1)} + $${results.marketingCost.toFixed(1)} + $${results.logisticsCost.toFixed(1)} = $${results.totalCost.toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">总成本: $${results.totalCost.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 7. 营业利润计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">7. 营业利润计算</div>
+                <div class="formula-equation">
+                    营业利润 = 总收入 - 总成本
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">营业利润 = $${results.totalRevenue.toFixed(1)} - $${results.totalCost.toFixed(1)} = $${results.operatingProfit.toFixed(1)}百万</div>
+                    <div class="calculation-step">营业利润率 = ($${results.operatingProfit.toFixed(1)} / $${results.totalRevenue.toFixed(1)}) × 100% = ${(results.operatingProfit / results.totalRevenue * 100).toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">营业利润: $${results.operatingProfit.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 8. 税费计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">8. 税费计算</div>
+                <div class="formula-equation">
+                    税费 = 营业利润 × 税率
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">税费 = $${results.operatingProfit.toFixed(1)}百万 × ${(params.taxRate * 100).toFixed(1)}% = $${results.taxes.toFixed(1)}百万</div>
+                </div>
+                <div class="formula-result">税费: $${results.taxes.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 9. 净利润计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">9. 净利润计算</div>
+                <div class="formula-equation">
+                    净利润 = 营业利润 - 税费
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">净利润 = $${results.operatingProfit.toFixed(1)}百万 - $${results.taxes.toFixed(1)}百万 = $${results.netProfit.toFixed(1)}百万</div>
+                    <div class="calculation-step">净利润率 = ($${results.netProfit.toFixed(1)} / $${results.totalRevenue.toFixed(1)}) × 100% = ${results.profitMargin.toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">净利润: $${results.netProfit.toFixed(1)}百万</div>
+            </div>
+            `;
+            
+            // 10. 股东回报计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">10. 股东总回报(TSR)计算</div>
+                <div class="formula-equation">
+                    股东总回报(TSR) = (股息支付 + 股票回购) / 基准市值 × 100%<br>
+                    股息支付 = 净利润 × 股息支付率
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">股息支付 = $${results.netProfit.toFixed(1)}百万 × ${(params.dividendRate * 100).toFixed(1)}% = $${results.dividendPayout.toFixed(1)}百万</div>
+                    <div class="calculation-step">股票回购 = $${params.stockBuyback}百万</div>
+                    <div class="calculation-step">基准市值 = $1,000百万 (简化假设)</div>
+                    <div class="calculation-step">TSR = ($${results.dividendPayout.toFixed(1)} + $${params.stockBuyback}) / $1,000 × 100% = ${results.tsr.toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">股东总回报: ${results.tsr.toFixed(1)}%</div>
+            </div>
+            `;
+            
+            // 11. 市场份额计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">11. 市场份额计算</div>
+                <div class="formula-equation">
+                    市场份额 = 公司收入 / 市场总规模 × 100%
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">市场总规模 = $6,500百万 (行业估计)</div>
+                    <div class="calculation-step">市场份额 = ($${results.totalRevenue.toFixed(1)} / $6,500) × 100% = ${results.marketShare.toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">市场份额: ${results.marketShare.toFixed(1)}%</div>
+            </div>
+            `;
+            
+            // 12. 研发ROI计算公式
+            html += `
+            <div class="formula">
+                <div class="formula-title">12. 研发投资回报率(ROI)计算</div>
+                <div class="formula-equation">
+                    研发ROI = (研发带来的利润增量 / 研发总投入) × 100%<br>
+                    研发带来的利润增量 = 净利润 × 研发贡献系数(假设为20%)
+                </div>
+                <div class="formula-calculation">
+                    <div class="calculation-step">研发带来的利润增量 = $${results.netProfit.toFixed(1)}百万 × 20% = $${(results.netProfit * 0.2).toFixed(1)}百万</div>
+                    <div class="calculation-step">研发ROI = ($${(results.netProfit * 0.2).toFixed(1)} / $${results.rdCost.toFixed(1)}) × 100% = ${results.rdRoi.toFixed(1)}%</div>
+                </div>
+                <div class="formula-result">研发投资回报率: ${results.rdRoi.toFixed(1)}%</div>
+            </div>
+            `;
+            
+            return html;
+        }
+        
+        // 情景管理函数
+        function loadScenario(type) {
+            let params = {};
+            
+            switch(type) {
+                case 'conservative':
+                    // 保守策略
+                    params = {
+                        baseRevenue: 1200,
+                        taxRate: 20,
+                        usGrowth: 5,
+                        euGrowth: 8,
+                        asiaGrowth: 15,
+                        usProduction: 5,
+                        euProduction: 4,
+                        asiaProduction: 6,
+                        usPrice: 190,
+                        euPrice: 200,
+                        asiaPrice: 170,
+                        usCost: 80,
+                        asiaCost: 60,
+                        outsourcingCost: 85,
+                        outsourcingRate: 10,
+                        logisticsCost: 4,
+                        internalRD: 80,
+                        techLicensing: 15,
+                        rdAllocation: 40,
+                        featureCount: 5,
+                        techFocus: 'tech1',
+                        usMarketing: 50,
+                        euMarketing: 40,
+                        asiaMarketing: 30,
+                        priceSensitivity: 0,
+                        dividendRate: 30,
+                        stockBuyback: 30,
+                        transferPrice: 1.3,
+                        debtRatio: 20,
+                        interestRate: 4
+                    };
+                    break;
+                    
+                case 'balanced':
+                    // 平衡策略 (默认值)
+                    params = {
+                        baseRevenue: 1200,
+                        taxRate: 20,
+                        usGrowth: 7,
+                        euGrowth: 10,
+                        asiaGrowth: 20,
+                        usProduction: 6.5,
+                        euProduction: 5,
+                        asiaProduction: 8,
+                        usPrice: 200,
+                        euPrice: 220,
+                        asiaPrice: 180,
+                        usCost: 85,
+                        asiaCost: 65,
+                        outsourcingCost: 90,
+                        outsourcingRate: 15,
+                        logisticsCost: 5,
+                        internalRD: 100,
+                        techLicensing: 20,
+                        rdAllocation: 60,
+                        featureCount: 7,
+                        techFocus: 'balanced',
+                        usMarketing: 60,
+                        euMarketing: 48,
+                        asiaMarketing: 36,
+                        priceSensitivity: 0,
+                        dividendRate: 25,
+                        stockBuyback: 50,
+                        transferPrice: 1.5,
+                        debtRatio: 30,
+                        interestRate: 5
+                    };
+                    break;
+                    
+                case 'aggressive':
+                    // 激进策略
+                    params = {
+                        baseRevenue: 1200,
+                        taxRate: 20,
+                        usGrowth: 10,
+                        euGrowth: 12,
+                        asiaGrowth: 25,
+                        usProduction: 8,
+                        euProduction: 6,
+                        asiaProduction: 10,
+                        usPrice: 210,
+                        euPrice: 230,
+                        asiaPrice: 190,
+                        usCost: 90,
+                        asiaCost: 70,
+                        outsourcingCost: 95,
+                        outsourcingRate: 20,
+                        logisticsCost: 6,
+                        internalRD: 120,
+                        techLicensing: 30,
+                        rdAllocation: 80,
+                        featureCount: 9,
+                        techFocus: 'tech2',
+                        usMarketing: 70,
+                        euMarketing: 55,
+                        asiaMarketing: 45,
+                        priceSensitivity: -5,
+                        dividendRate: 20,
+                        stockBuyback: 70,
+                        transferPrice: 1.7,
+                        debtRatio: 40,
+                        interestRate: 6
+                    };
+                    break;
+            }
+            
+            // 应用参数到表单
+            for (const key in params) {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = params[key];
+                }
+            }
+            
+            // 重新计算
+            calculateResults();
+        }
+        
+        function saveScenario() {
+            const scenarioName = prompt("请输入情景名称:");
+            if (!scenarioName) return;
+            
+            const params = collectParameters();
+            const scenarios = JSON.parse(localStorage.getItem('savedScenarios') || '{}');
+            scenarios[scenarioName] = {
+                name: scenarioName,
+                params: params,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem('savedScenarios', JSON.stringify(scenarios));
+            loadSavedScenariosList();
+            alert(`情景 "${scenarioName}" 已保存!`);
+        }
+        
+        function loadSavedScenariosList() {
+            const scenarios = JSON.parse(localStorage.getItem('savedScenarios') || '{}');
+            const select = document.getElementById('savedScenarios');
+            select.innerHTML = '<option value="">-- 选择已保存的情景 --</option>';
+            
+            for (const name in scenarios) {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = `${name} (${new Date(scenarios[name].timestamp).toLocaleDateString()})`;
+                select.appendChild(option);
+            }
+        }
+        
+        function loadSavedScenario() {
+            const select = document.getElementById('savedScenarios');
+            const scenarioName = select.value;
+            if (!scenarioName) return;
+            
+            const scenarios = JSON.parse(localStorage.getItem('savedScenarios') || '{}');
+            const scenario = scenarios[scenarioName];
+            
+            if (scenario) {
+                for (const key in scenario.params) {
+                    const element = document.getElementById(key);
+                    if (element) {
+                        element.value = scenario.params[key];
+                    }
+                }
+                
+                calculateResults();
+                alert(`情景 "${scenarioName}" 已加载!`);
+            }
+        }
+        
+        function deleteSavedScenario() {
+            const select = document.getElementById('savedScenarios');
+            const scenarioName = select.value;
+            if (!scenarioName) return;
+            
+            if (confirm(`确定要删除情景 "${scenarioName}" 吗?`)) {
+                const scenarios = JSON.parse(localStorage.getItem('savedScenarios') || '{}');
+                delete scenarios[scenarioName];
+                localStorage.setItem('savedScenarios', JSON.stringify(scenarios));
+                loadSavedScenariosList();
+                alert(`情景 "${scenarioName}" 已删除!`);
+            }
+        }
+        
+        function resetScenario() {
+            if (confirm("确定要重置所有参数为默认值吗?")) {
+                loadScenario('balanced');
+            }
+        }
+        
+        // 报告生成函数
+        function generatePdfReport() {
+            alert("PDF报告生成功能需要服务器端支持。在实际应用中，可以使用jsPDF和html2canvas库生成PDF。");
+            // 实际实现会使用jsPDF和html2canvas将报告内容转换为PDF
+        }
+        
+        function generateExcelReport() {
+            // 创建CSV内容
+            const params = collectParameters();
+            const results = performCalculations(params);
+            
+            let csvContent = "Mobilé公司决策分析报告\n\n";
+            csvContent += "参数设置\n";
+            csvContent += "类别,参数,值\n";
+            
+            // 添加参数到CSV
+            csvContent += `基础参数,上年度销售额,${params.baseRevenue}\n`;
+            csvContent += `基础参数,企业所得税率,${params.taxRate * 100}%\n`;
+            csvContent += `基础参数,美国市场增长率,${params.usGrowth * 100}%\n`;
+            csvContent += `基础参数,欧洲市场增长率,${params.euGrowth * 100}%\n`;
+            csvContent += `基础参数,亚洲市场增长率,${params.asiaGrowth * 100}%\n`;
+            
+            // 添加更多参数...
+            
+            csvContent += "\n财务结果\n";
+            csvContent += "指标,值,单位\n";
+            csvContent += `总收入,${results.totalRevenue},百万美元\n`;
+            csvContent += `净利润,${results.netProfit},百万美元\n`;
+            csvContent += `净利润率,${results.profitMargin},%\n`;
+            csvContent += `股东总回报,${results.tsr},%\n`;
+            csvContent += `市场份额,${results.marketShare},%\n`;
+            csvContent += `研发ROI,${results.rdRoi},%\n`;
+            csvContent += `产能利用率,${results.capacityUtilization},%\n`;
+            
+            // 创建下载链接
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Mobile_Decision_Report_${new Date().toISOString().slice(0,10)}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function saveReport() {
+            const reportData = {
+                parameters: collectParameters(),
+                results: performCalculations(collectParameters()),
+                timestamp: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Mobile_Decision_Report_${new Date().toISOString().slice(0,10)}.json`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
